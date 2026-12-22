@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://smart-nabd.onrender.com/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://smart-nabd.onrender.com/health"
+    }
+  ]
+}
