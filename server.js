@@ -28,12 +28,12 @@ const SESSION_DAYS_NORMAL = Number(process.env.SESSION_DAYS_NORMAL || 1);
 const PASSWORD_RESET_MINUTES = Number(process.env.PASSWORD_RESET_MINUTES || 30);
 const EMAIL_VERIFY_HOURS = Number(process.env.EMAIL_VERIFY_HOURS || 24);
 const APP_BASE_URL = (process.env.APP_BASE_URL || '').replace(/\/$/, '');
-const SMTP_HOST = process.env.SMTP_HOST || '';
-const SMTP_PORT = Number(process.env.SMTP_PORT || 587);
-const SMTP_USER = process.env.SMTP_USER || '';
-const SMTP_PASS = process.env.SMTP_PASS || '';
-const MAIL_FROM = process.env.MAIL_FROM || SMTP_USER || 'smartnabd.support@gmail.com';
-const mailer = SMTP_HOST && SMTP_USER && SMTP_PASS ? nodemailer.createTransport({host: SMTP_HOST, port: SMTP_PORT, secure: SMTP_PORT === 465, auth: {user: SMTP_USER, pass: SMTP_PASS}}) : null;
+// Email is sent through Resend's HTTPS API (port 443), not SMTP.
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+// Resend's onboarding sender is for testing only; verify a project domain
+// before sending verification/reset emails to other users.
+const MAIL_FROM = process.env.MAIL_FROM || 'Smart Nabd <onboarding@resend.dev>';
+const mailer = Boolean(RESEND_API_KEY);
 const FREE_DAILY_LIMIT = Number(process.env.FREE_DAILY_LIMIT || 10);
 const PREMIUM_DAILY_LIMIT = Number(process.env.PREMIUM_DAILY_LIMIT || 100);
 const DATABASE_URL = process.env.DATABASE_URL || '';
@@ -407,11 +407,32 @@ function makeAuthToken() {
 }
 
 async function sendAuthEmail(to, subject, html) {
-  if (!mailer) {
-    console.warn('[MAIL] SMTP is not configured; email could not be sent to', to);
+  if (!RESEND_API_KEY) {
+    console.warn('[MAIL] RESEND_API_KEY is not configured; email could not be sent.');
     throw authError('خدمة البريد الإلكتروني غير مهيأة على الخادم حاليًا.', 503);
   }
-  await mailer.sendMail({ from: MAIL_FROM, to, subject, html });
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: MAIL_FROM,
+      to: [to],
+      subject,
+      html
+    })
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    // Keep credentials and full provider response out of public error messages.
+    console.error('[MAIL] Resend API error:', response.status, result.message || result.name || 'Unknown error');
+    throw authError('تعذر إرسال البريد الإلكتروني حاليًا. تحقق من إعدادات خدمة البريد.', 503);
+  }
+  console.log('[MAIL] Email accepted by Resend:', result.id || 'message id unavailable');
 }
 
 function emailTemplate(title, intro, buttonText, buttonUrl, footer) {
