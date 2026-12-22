@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { URL } = require('url');
 const bcrypt = require('bcryptjs');
-const nodemailer = require('nodemailer');
+
 const { Pool } = require('pg');
 const { google } = require('googleapis');
 
