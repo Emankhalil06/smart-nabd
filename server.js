@@ -28,13 +28,31 @@ const SESSION_DAYS_REMEMBER = Number(process.env.SESSION_DAYS_REMEMBER || 30);
 const SESSION_DAYS_NORMAL = Number(process.env.SESSION_DAYS_NORMAL || 1);
 const PASSWORD_RESET_MINUTES = Number(process.env.PASSWORD_RESET_MINUTES || 30);
 const EMAIL_VERIFY_HOURS = Number(process.env.EMAIL_VERIFY_HOURS || 24);
-const APP_BASE_URL = (process.env.APP_BASE_URL || '').replace(/\/$/, '');
-// Email is sent through Resend's HTTPS API (port 443), not SMTP.
-const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
-// Resend's onboarding sender is for testing only; verify a project domain
-// before sending verification/reset emails to other users.
-const MAIL_FROM = process.env.MAIL_FROM || 'Smart Nabd <onboarding@resend.dev>';
-const mailer = Boolean(RESEND_API_KEY);
+
+const GMAIL_CLIENT_ID = process.env.GMAIL_CLIENT_ID || '';
+const GMAIL_CLIENT_SECRET = process.env.GMAIL_CLIENT_SECRET || '';
+const GMAIL_REFRESH_TOKEN = process.env.GMAIL_REFRESH_TOKEN || '';
+const MAIL_FROM = process.env.MAIL_FROM || 'Smart Nabd';
+
+const gmailOAuthConfigured =
+  GMAIL_CLIENT_ID && GMAIL_CLIENT_SECRET && GMAIL_REFRESH_TOKEN;
+
+const gmailOAuth2 = gmailOAuthConfigured
+  ? new google.auth.OAuth2(
+      GMAIL_CLIENT_ID,
+      GMAIL_CLIENT_SECRET,
+      'https://developers.google.com/oauthplayground'
+    )
+  : null;
+
+if (gmailOAuth2) {
+  gmailOAuth2.setCredentials({
+    refresh_token: GMAIL_REFRESH_TOKEN
+  });
+}
+
+const mailer = Boolean(gmailOAuthConfigured);
+
 const FREE_DAILY_LIMIT = Number(process.env.FREE_DAILY_LIMIT || 10);
 const PREMIUM_DAILY_LIMIT = Number(process.env.PREMIUM_DAILY_LIMIT || 100);
 const DATABASE_URL = process.env.DATABASE_URL || '';
