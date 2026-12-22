@@ -15,7 +15,6 @@
     "bcryptjs": "^3.0.2",
     "dotenv": "^17.2.2",
     "googleapis": "^160.0.0",
-    "nodemailer": "^7.0.6",
     "pg": "^8.16.3"
   }
 }
