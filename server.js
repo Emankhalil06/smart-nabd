@@ -33,7 +33,7 @@ const GMAIL_CLIENT_ID = process.env.GMAIL_CLIENT_ID || '';
 const GMAIL_CLIENT_SECRET = process.env.GMAIL_CLIENT_SECRET || '';
 const GMAIL_REFRESH_TOKEN = process.env.GMAIL_REFRESH_TOKEN || '';
 const MAIL_FROM = process.env.MAIL_FROM || 'Smart Nabd';
-
+const APP_BASE_URL = process.env.APP_BASE_URL || 'https://smart-nabd.onrender.com';
 const gmailOAuthConfigured =
   GMAIL_CLIENT_ID && GMAIL_CLIENT_SECRET && GMAIL_REFRESH_TOKEN;
 
