@@ -425,33 +425,49 @@ function makeAuthToken() {
   return { token, tokenHash: hashToken(token) };
 }
 
+
 async function sendAuthEmail(to, subject, html) {
-  if (!RESEND_API_KEY) {
-    console.warn('[MAIL] RESEND_API_KEY is not configured; email could not be sent.');
-    throw authError('خدمة البريد الإلكتروني غير مهيأة على الخادم حاليًا.', 503);
+  if (!gmailOAuth2) {
+    console.warn('[MAIL] Gmail API is not configured.');
+    throw authError('خدمة البريد الإلكتروني غير مهيأة حاليًا.', 503);
   }
 
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${RESEND_API_KEY}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      from: MAIL_FROM,
-      to: [to],
-      subject,
-      html
-    })
-  });
+  try {
+    const { token } = await gmailOAuth2.getAccessToken();
 
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    // Keep credentials and full provider response out of public error messages.
-    console.error('[MAIL] Resend API error:', response.status, result.message || result.name || 'Unknown error');
-    throw authError('تعذر إرسال البريد الإلكتروني حاليًا. تحقق من إعدادات خدمة البريد.', 503);
+    if (!token) {
+      throw new Error('Could not obtain Gmail access token.');
+    }
+
+    const from = MAIL_FROM.includes('<')
+      ? MAIL_FROM
+      : `Smart Nabd <${MAIL_FROM}>`;
+
+    const message = [
+      `From: ${from}`,
+      `To: ${to}`,
+      `Subject: ${subject}`,
+      'MIME-Version: 1.0',
+      'Content-Type: text/html; charset=UTF-8',
+      'Content-Transfer-Encoding: base64',
+      '',
+      Buffer.from(html, 'utf8').toString('base64')
+    ].join('\r\n');
+
+    const encodedMessage = Buffer.from(message)
+      .toString('base64url');
+
+    await google.gmail({ version: 'v1', auth: gmailOAuth2 })
+      .users.messages.send({
+        userId: 'me',
+        requestBody: { raw: encodedMessage }
+      });
+
+    console.log('[MAIL] Email sent successfully through Gmail API.');
+  } catch (error) {
+    console.error('[MAIL] Gmail API error:', error.message);
+    throw authError('تعذر إرسال البريد الإلكتروني حاليًا.', 503);
   }
-  console.log('[MAIL] Email accepted by Resend:', result.id || 'message id unavailable');
 }
 
 function emailTemplate(title, intro, buttonText, buttonUrl, footer) {
